@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowUpLeft, ChevronLeft, ChevronRight, Quote, Sparkles, Star } from "lucide-react";
+import { ArrowLeft, ArrowUpLeft, ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
 import { ProductCard, ProductGrid } from "@/components/product/ProductCard";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { SectionHead } from "@/components/ui/SectionHead";
@@ -58,7 +58,6 @@ function Hero() {
         <div className={styles.heroShade} />
       </div>
       <div className={styles.heroContent}>
-        <span className={styles.heroKicker}><Sparkles size={14} /> THE RIVAL EDIT · 2026</span>
         <h1>أناقتكِ،<br /><em>بتوقيع مختلف.</em></h1>
         <p>قطع منتقاة لا تتبع اللحظة، بل تصنعها. حقائب، نظارات، مشدات كولومبية، وحرير يليق بكِ.</p>
         <div className={styles.heroActions}>

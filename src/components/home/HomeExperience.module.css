@@ -51,15 +51,6 @@
   padding-block: clamp(60px, 10vw, 120px);
   text-align: center;
 }
-.heroKicker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  letter-spacing: 0.18em;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
 .heroContent h1 {
   margin: 18px 0 16px;
   font-family: var(--font-arabic), sans-serif;
