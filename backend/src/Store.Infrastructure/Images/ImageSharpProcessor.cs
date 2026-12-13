@@ -1,5 +1,8 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Gif;
+using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Processing;
 using Store.Application.Common.Exceptions;
@@ -17,6 +20,12 @@ public sealed class ImageSharpProcessor : IImageProcessor
     public const int ThumbnailDimension = 400;
     public const int WebpQuality = 82;
 
+    private static readonly Configuration DecodeConfiguration = new(
+        new JpegConfigurationModule(),
+        new PngConfigurationModule(),
+        new WebpConfigurationModule(),
+        new GifConfigurationModule());
+
     public bool IsSupportedImage(ReadOnlySpan<byte> header) => ImageSignatures.Detect(header) is not null;
 
     public async Task<ProcessedImage> ProcessAsync(Stream input, CancellationToken ct = default)
@@ -32,7 +41,9 @@ public sealed class ImageSharpProcessor : IImageProcessor
             throw new ValidationException("file", "نوع الملف غير مدعوم. المسموح: JPEG, PNG, WebP, GIF.");
 
         buffer.Position = 0;
-        var decoderOptions = new DecoderOptions { MaxFrames = 1 }; // animated GIFs → first frame only
+        // animated GIFs → first frame only. Configuration registers only the four accepted formats, so the
+        // decoder can never fall through to TIFF/BMP/etc. (ImageSharp 3.1.x TIFF advisories) even if detection changes.
+        var decoderOptions = new DecoderOptions { MaxFrames = 1, Configuration = DecodeConfiguration };
         using var image = await Image.LoadAsync(decoderOptions, buffer, ct);
 
         image.Mutate(x => x.AutoOrient());

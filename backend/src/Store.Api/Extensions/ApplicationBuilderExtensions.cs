@@ -55,7 +55,23 @@ public static class ApplicationBuilderExtensions
         {
             var db = scope.ServiceProvider.GetRequiredService<StoreDbContext>();
             logger.LogInformation("Applying database migrations…");
-            await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+
+            // In production the runtime role (rival_app) has DML only, so DDL runs under a separate owner
+            // connection when ConnectionStrings:Migrations is set. Without it, the runtime connection is used.
+            var migrationsConnection = app.Configuration.GetConnectionString("Migrations");
+            if (!string.IsNullOrWhiteSpace(migrationsConnection))
+            {
+                var ownerOptions = new DbContextOptionsBuilder<StoreDbContext>()
+                    .UseNpgsql(migrationsConnection, npgsql =>
+                        npgsql.MigrationsAssembly(typeof(StoreDbContext).Assembly.FullName))
+                    .Options;
+                await using var ownerDb = new StoreDbContext(ownerOptions);
+                await ownerDb.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+            }
+            else
+            {
+                await db.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
+            }
 
             if (dbOptions.Seed)
             {

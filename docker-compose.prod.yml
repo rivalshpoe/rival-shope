@@ -49,6 +49,7 @@ services:
       HttpsRedirection__Enabled: ${HttpsRedirection__Enabled:-false}
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__Postgres: ${ConnectionStrings__Postgres:?ConnectionStrings__Postgres is required}
+      ConnectionStrings__Migrations: ${ConnectionStrings__Migrations:-}
       Redis__ConnectionString: ${Redis__ConnectionString:-redis:6379,abortConnect=false}
       Jwt__Secret: ${Jwt__Secret:?Jwt__Secret is required}
       Jwt__Issuer: ${Jwt__Issuer:-rival-api}
@@ -68,6 +69,7 @@ services:
     volumes:
       - uploads-data:/app/wwwroot/uploads
       - logs-data:/app/logs
+      - dataprotection-keys:/home/app/.aspnet/DataProtection-Keys
 
   web:
     build:
@@ -88,3 +90,4 @@ volumes:
   redis-data:
   uploads-data:
   logs-data:
+  dataprotection-keys:

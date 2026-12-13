@@ -114,7 +114,9 @@ chmod 600 /opt/rival/.env
 
 ```
 POSTGRES_PASSWORD=<openssl-rand>
-ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=rival;Username=rival_app;Password=<POSTGRES_PASSWORD>;SSL Mode=Disable;Maximum Pool Size=100;Minimum Pool Size=5;Timeout=15;Command Timeout=30;Include Error Detail=false
+ConnectionStrings__Postgres=Host=postgres;Port=5432;Database=rival;Username=rival_app;Password=<RIVAL_APP_PASSWORD>;SSL Mode=Disable;Maximum Pool Size=100;Minimum Pool Size=5;Timeout=15;Command Timeout=30;Include Error Detail=false
+# الـ Migrations تعمل بدور المالك (rival) لأن rival_app لا يملك DDL
+ConnectionStrings__Migrations=Host=postgres;Port=5432;Database=rival;Username=rival;Password=<POSTGRES_PASSWORD>;SSL Mode=Disable;Timeout=15;Command Timeout=600
 Redis__ConnectionString=redis:6379,abortConnect=false
 Jwt__Secret=<48-byte-base64>
 Jwt__Issuer=rival-api

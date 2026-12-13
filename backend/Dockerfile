@@ -24,7 +24,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 # Non-root user (the aspnet image ships with uid 1654 "app" since .NET 8).
-RUN mkdir -p /app/wwwroot/uploads /app/logs && chown -R app:app /app
+RUN mkdir -p /app/wwwroot/uploads /app/logs /home/app/.aspnet/DataProtection-Keys \
+ && chown -R app:app /app /home/app/.aspnet
 USER app
 
 ENV ASPNETCORE_URLS=http://+:8080 \
