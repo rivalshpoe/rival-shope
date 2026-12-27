@@ -1,0 +1,22 @@
+/* Sits above the mobile bottom nav and below the header, menu, drawer and modals. */
+.button {
+  position: fixed;
+  z-index: var(--z-bottom-nav);
+  left: 20px;
+  bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 20px);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #25d366;
+  box-shadow: 0 8px 24px rgba(10, 9, 8, 0.24);
+  transition: transform 0.2s, background 0.2s;
+}
+.button:hover { background: #1ebe5a; transform: translateY(-2px); }
+.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+@media (max-width: 560px) {
+  .button { left: 14px; bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 14px); width: 52px; height: 52px; }
+}

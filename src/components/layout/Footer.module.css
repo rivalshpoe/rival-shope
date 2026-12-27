@@ -32,6 +32,8 @@
   font-size: 0.8rem;
   line-height: 2;
 }
+.phone { display: inline-block; margin-top: 16px; color: #d5b88f; font-size: 0.85rem; }
+.phone:hover { color: white; }
 .socials { display: flex; gap: 9px; margin-top: 22px; }
 .socials a {
   width: 39px;

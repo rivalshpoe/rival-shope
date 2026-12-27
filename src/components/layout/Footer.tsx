@@ -3,7 +3,7 @@ import { Instagram, MessageCircle } from "lucide-react";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { NewsletterForm } from "@/components/layout/NewsletterForm";
 import { CATEGORY_SLUGS } from "@/lib/constants/categories";
-import { POLICY_ROUTES, ROUTES, WHATSAPP_SUPPORT_URL } from "@/lib/constants/routes";
+import { POLICY_ROUTES, ROUTES, SUPPORT_PHONE_DISPLAY, WHATSAPP_SUPPORT_URL } from "@/lib/constants/routes";
 import styles from "./Footer.module.css";
 
 const shopLinks = [
@@ -33,6 +33,9 @@ export function Footer() {
             <SmartImage src="/brand/rival-logo.png" alt="Rival" width={1178} height={591} sizes="170px" />
           </Link>
           <p>اختيارات أنثوية راقية، منتقاة بحب لترافق تفاصيلكِ الجميلة.</p>
+          <a className={styles.phone} href={WHATSAPP_SUPPORT_URL} target="_blank" rel="noreferrer">
+            واتساب: <span dir="ltr">{SUPPORT_PHONE_DISPLAY}</span>
+          </a>
           <div className={styles.socials}>
             <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="إنستغرام"><Instagram size={18} /></a>
             <a href={WHATSAPP_SUPPORT_URL} target="_blank" rel="noreferrer" aria-label="واتساب"><MessageCircle size={18} /></a>

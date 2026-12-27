@@ -28,4 +28,6 @@ export const ROUTES = {
     `/order-success/${encodeURIComponent(invoiceNumber)}`,
 } as const;
 
-export const WHATSAPP_SUPPORT_URL = "https://wa.me/970599000000";
+/** Store contact number, as displayed. */
+export const SUPPORT_PHONE_DISPLAY = "+972 56-961-5599";
+export const WHATSAPP_SUPPORT_URL = "https://wa.me/972569615599";
