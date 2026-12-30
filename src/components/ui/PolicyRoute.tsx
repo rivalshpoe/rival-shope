@@ -6,7 +6,7 @@ import { PolicyPage } from "./PolicyPage";
 const FALLBACK_TITLES: Record<PolicyKey, string> = {
   order: "سياسة الطلب والتوصيل",
   cancellation: "سياسة إلغاء الطلب",
-  returns: "سياسة الاستبدال والإرجاع",
+  returns: "سياسة التبديل",
   shipping: "سياسة الشحن والتوصيل",
   privacy: "سياسة الخصوصية",
 };

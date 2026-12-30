@@ -387,7 +387,7 @@ function PaymentStep({ onBack }: { onBack: () => void }) {
 
       <label className={styles.terms}>
         <input type="checkbox" checked={accepted} onChange={(event) => setAccepted(event.target.checked)} disabled={submitting} />
-        <span>أوافق على <Link href={POLICY_ROUTES.order}>سياسة الطلب</Link> و<Link href={POLICY_ROUTES.returns}>الاستبدال والإرجاع</Link>.</span>
+        <span>أوافق على <Link href={POLICY_ROUTES.order}>سياسة الطلب</Link> و<Link href={POLICY_ROUTES.returns}>سياسة التبديل</Link>.</span>
       </label>
 
       <div className={styles.nav}>

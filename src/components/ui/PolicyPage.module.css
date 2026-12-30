@@ -33,7 +33,7 @@
 
 .article { display: grid; gap: 0; }
 .articleSkeleton { display: grid; gap: 18px; }
-.intro { margin-bottom: 30px; color: var(--soft-ink); font-size: 0.95rem; line-height: 2.1; }
+.intro { margin-bottom: 30px; color: var(--soft-ink); font-size: 0.95rem; line-height: 2.1; white-space: pre-line; }
 .section {
   display: grid;
   grid-template-columns: 48px 1fr;
@@ -45,7 +45,7 @@
 }
 .section > span { color: var(--champagne); font: 500 1.3rem var(--font-display), Georgia, serif; direction: ltr; }
 .section h2 { margin: 0 0 12px; font-size: clamp(1.15rem, 2vw, 1.5rem); font-weight: 700; }
-.section p { margin: 0 0 12px; color: var(--muted); font-size: 0.86rem; line-height: 2.1; }
+.section p { margin: 0 0 12px; color: var(--muted); font-size: 0.86rem; line-height: 2.1; white-space: pre-line; }
 .section p:last-child { margin-bottom: 0; }
 
 .help {

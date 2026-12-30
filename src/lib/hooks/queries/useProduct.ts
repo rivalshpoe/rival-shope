@@ -21,6 +21,8 @@ export function useProduct(id: string, options: { initialData?: ProductDetails; 
   return useQuery({
     ...productQueryOptions(id),
     initialData: options.initialData,
+    // The server copy may be an old cached page: show it at once, then refresh price, stock and text.
+    initialDataUpdatedAt: 0,
     enabled: options.enabled ?? Boolean(id),
   });
 }

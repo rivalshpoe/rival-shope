@@ -1,9 +1,12 @@
 import type { PolicyKey } from "@/types/api.types";
 
+/** Public address of the store, used in link previews and the sitemap. */
+export const SITE_URL = "https://rival-shope.com";
+
 export const POLICY_ROUTES: Record<PolicyKey, string> = {
   order: "/order-policy",
   cancellation: "/cancellation-policy",
-  returns: "/returns-policy",
+  returns: "/exchange-policy",
   shipping: "/shipping-policy",
   privacy: "/privacy-policy",
 };

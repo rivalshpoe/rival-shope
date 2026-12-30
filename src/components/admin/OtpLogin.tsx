@@ -202,7 +202,7 @@ export default function OtpLogin() {
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     className={`${inputClass} py-4 pl-4 pr-12 text-left`}
-                    placeholder="admin@rival.ps"
+                    placeholder="name@example.com"
                     aria-invalid={Boolean(error)}
                   />
                 </span>

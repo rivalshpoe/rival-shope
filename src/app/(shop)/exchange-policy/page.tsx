@@ -7,6 +7,6 @@ export function generateMetadata(): Promise<Metadata> {
   return policyMetadata("returns");
 }
 
-export default function ReturnsPolicyPage() {
+export default function ExchangePolicyPage() {
   return <PolicyRoute policyKey="returns" />;
 }

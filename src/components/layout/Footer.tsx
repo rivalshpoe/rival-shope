@@ -19,7 +19,7 @@ const shopLinks = [
 const policyLinks = [
   { href: POLICY_ROUTES.order, label: "سياسة الطلب والتوصيل" },
   { href: POLICY_ROUTES.cancellation, label: "سياسة إلغاء الطلب" },
-  { href: POLICY_ROUTES.returns, label: "الاستبدال والإرجاع" },
+  { href: POLICY_ROUTES.returns, label: "سياسة التبديل" },
   { href: POLICY_ROUTES.shipping, label: "الشحن والتوصيل" },
   { href: POLICY_ROUTES.privacy, label: "سياسة الخصوصية" },
 ];

@@ -1,11 +1,11 @@
 import axios, { type InternalAxiosRequestConfig } from "axios";
-import { getDeviceFingerprint } from "@/lib/hooks/useDeviceFingerprint";
+import { getDeviceFingerprint } from "@/lib/utils/deviceFingerprint";
 import { ADMIN_SESSION_COOKIE, useAdminAuthStore } from "@/lib/store/adminAuthStore";
 import { generateUuid } from "@/lib/utils/generateUuid";
 import { ROUTES } from "@/lib/constants/routes";
 import type { AdminRefreshResponse } from "@/types/admin.types";
 import type { ApiSuccess } from "@/types/api.types";
-import { toAppError } from "./errors";
+import { AppError, toAppError } from "./errors";
 
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -44,6 +44,19 @@ function isRefreshRequest(url?: string): boolean {
   return (url ?? "").includes("/admin/auth/refresh");
 }
 
+/** Only a 401 ends the session. A weak connection or a server restart is retried, so it never asks for a new code. */
+async function postRefresh() {
+  for (const delay of [500, 1500, 3000]) {
+    try {
+      return await apiClient.post<ApiSuccess<AdminRefreshResponse>>("/admin/auth/refresh", {});
+    } catch (error) {
+      if (error instanceof AppError && error.status === 401) throw error;
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
+  }
+  return apiClient.post<ApiSuccess<AdminRefreshResponse>>("/admin/auth/refresh", {});
+}
+
 let refreshInFlight: Promise<boolean> | null = null;
 
 /** Restores the in-memory access token from the persistent HttpOnly refresh cookie. */
@@ -52,7 +65,7 @@ export function ensureAdminSession(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = (async () => {
       try {
-        const response = await apiClient.post<ApiSuccess<AdminRefreshResponse>>("/admin/auth/refresh", {});
+        const response = await postRefresh();
         const session = response.data.data;
         const email = useAdminAuthStore.getState().email ?? "";
         useAdminAuthStore.getState().setSession({

@@ -1,4 +1,5 @@
 using MediatR;
+using Store.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Store.Application.Common.Exceptions;
 using Store.Application.Common.Interfaces;
@@ -86,6 +87,6 @@ internal static class AdminProductMapping
         p.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder)
             .Select(i => new AdminProductImageDto(i.Id, i.Url, i.ThumbnailUrl, i.IsPrimary, i.SortOrder)).ToList(),
         p.Colors.Select(c => new ProductColorDto(c.Id, c.Name, c.HexCode)).ToList(),
-        p.Sizes.OrderBy(s => s.CreatedAt).Select(s => new AdminProductSizeDto(s.Id, s.Label, s.Price, s.Stock, s.Stock > 0)).ToList(),
+        p.Sizes.OrderBySize(s => s.Label).Select(s => new AdminProductSizeDto(s.Id, s.Label, s.Price, s.Stock, s.Stock > 0)).ToList(),
         related, p.CreatedAt, p.UpdatedAt);
 }

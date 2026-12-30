@@ -201,6 +201,8 @@ public sealed class VerifyOtpCommandHandler : IRequestHandler<VerifyOtpCommand, 
 
 public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, AuthTokensDto>
 {
+    private static readonly TimeSpan ReplayGrace = TimeSpan.FromMinutes(1);
+
     private readonly IApplicationDbContext _db; private readonly IJwtTokenGenerator _jwt; private readonly IDateTimeProvider _clock; private readonly IRequestContext _request; private readonly IAuditLogger _audit;
     public RefreshTokenCommandHandler(IApplicationDbContext db, IJwtTokenGenerator jwt, IDateTimeProvider clock, IRequestContext request, IAuditLogger audit)
     { _db = db; _jwt = jwt; _clock = clock; _request = request; _audit = audit; }
@@ -212,7 +214,7 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         var hash = _jwt.HashRefreshToken(request.RefreshToken);
 
         var token = await _db.RefreshTokens.Include(t => t.AdminUser).FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
-        if (token is null || !token.IsActive(now) || !token.AdminUser.IsActive)
+        if (token is null || token.ExpiresAt <= now || !token.AdminUser.IsActive || (token.RevokedAt is not null && !await IsHarmlessReplayAsync(token, now, ct)))
         {
             if (token is { RevokedAt: not null })
             {
@@ -225,20 +227,35 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
             throw new UnauthorizedException("انتهت الجلسة، يرجى تسجيل الدخول مجددًا.");
         }
 
-        // Rotation: revoke current, issue a new one.
+        // Rotation: revoke current, issue a new one. The conditional update lets two tabs refresh at the same moment:
+        // the first one rotates the token, the second one just gets its own successor.
         var (rawRefresh, newHash) = _jwt.GenerateRefreshToken();
-        token.RevokedAt = now;
-        token.ReplacedByTokenHash = newHash;
-        token.UpdatedAt = now;
         var refreshExpires = now.AddDays(_jwt.RefreshTokenDays);
-        _db.RefreshTokens.Add(new RefreshToken
+        await _db.ExecuteInTransactionAsync(async c =>
         {
-            AdminUserId = token.AdminUserId, TokenHash = newHash, ExpiresAt = refreshExpires, CreatedByIp = _request.IpAddress, CreatedAt = now
-        });
+            await _db.RefreshTokens.Where(t => t.Id == token.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, now).SetProperty(t => t.ReplacedByTokenHash, newHash).SetProperty(t => t.UpdatedAt, now), c);
+            _db.RefreshTokens.Add(new RefreshToken
+            {
+                AdminUserId = token.AdminUserId, TokenHash = newHash, ExpiresAt = refreshExpires, CreatedByIp = _request.IpAddress, CreatedAt = now
+            });
+            return await _db.SaveChangesAsync(c);
+        }, ct);
 
         var access = _jwt.GenerateAccessToken(token.AdminUserId, token.AdminUser.Email);
-        await _db.SaveChangesAsync(ct);
         return new AuthTokensDto(access.Token, access.ExpiresInSeconds, rawRefresh, refreshExpires);
+    }
+
+    /// <summary>
+    /// A rotated token comes back innocently when the browser never received its successor (closed tab, lost connection) or when
+    /// two tabs refreshed together. Anything else, including a token whose session was logged out, counts as reuse.
+    /// </summary>
+    private async Task<bool> IsHarmlessReplayAsync(RefreshToken token, DateTime now, CancellationToken ct)
+    {
+        if (token.ReplacedByTokenHash is null) return false;
+        var successor = await _db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == token.ReplacedByTokenHash, ct);
+        if (successor is null || (successor.RevokedAt is not null && successor.ReplacedByTokenHash is null)) return false;
+        return successor.IsActive(now) || now - token.RevokedAt <= ReplayGrace;
     }
 }
 

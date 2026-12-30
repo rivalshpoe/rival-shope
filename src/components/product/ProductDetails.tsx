@@ -20,6 +20,7 @@ import { swatchInk } from "@/lib/utils/color";
 import { formatPrice } from "@/lib/utils/formatCurrency";
 import type { PolicyKey, ProductDetails as ProductDetailsData, ProductImage } from "@/types/api.types";
 import { ProductGrid } from "./ProductCard";
+import { ShareButton } from "./ShareButton";
 import styles from "./ProductDetails.module.css";
 
 type ProductDetailsProps = {
@@ -29,10 +30,11 @@ type ProductDetailsProps = {
 };
 
 export function ProductDetails({ id, initialProduct }: ProductDetailsProps) {
-  const { data, isPending, isError, error, refetch, isRefetching } = useProduct(id, { initialData: initialProduct });
+  const { data, isPending, error, refetch, isRefetching } = useProduct(id, { initialData: initialProduct });
 
   if (isPending) return <SkeletonProductPage />;
-  if (isError || !data) {
+  // A failed background refresh keeps showing the product, unless it was removed from the store.
+  if (!data || isNotFoundError(error)) {
     if (isNotFoundError(error)) {
       return (
         <div className="container">
@@ -109,7 +111,7 @@ function ProductView({ product }: { product: ProductDetailsData }) {
         </nav>
 
         <div className={styles.layout}>
-          <Gallery images={images} title={product.title} activeIndex={activeIndex} onChange={setActiveIndex} onOpen={() => setLightbox(true)} />
+          <Gallery productId={product.id} images={images} title={product.title} activeIndex={activeIndex} onChange={setActiveIndex} onOpen={() => setLightbox(true)} />
 
           <div className={styles.info}>
             <div className={styles.meta}>
@@ -218,7 +220,7 @@ function useSwipe(onSwipe: (direction: 1 | -1) => void) {
   return { onPointerDown, onPointerUp };
 }
 
-function Gallery({ images, title, activeIndex, onChange, onOpen }: { images: ProductImage[]; title: string; activeIndex: number; onChange: (index: number) => void; onOpen: () => void }) {
+function Gallery({ productId, images, title, activeIndex, onChange, onOpen }: { productId: string; images: ProductImage[]; title: string; activeIndex: number; onChange: (index: number) => void; onOpen: () => void }) {
   const count = images.length;
   const step = useCallback((direction: 1 | -1) => onChange((activeIndex + direction + count) % count), [activeIndex, count, onChange]);
   const swipe = useSwipe(step);
@@ -226,6 +228,7 @@ function Gallery({ images, title, activeIndex, onChange, onOpen }: { images: Pro
 
   return (
     <div className={styles.gallery}>
+      <ShareButton productId={productId} title={title} />
       <div className={styles.mainImage} {...swipe}>
         {active && <SmartImage src={active.url} alt={title} fill sizes="(max-width: 900px) 100vw, 55vw" priority />}
         <button type="button" className={styles.zoom} onClick={onOpen} aria-label="تكبير الصورة"><ZoomIn size={18} /></button>
@@ -305,9 +308,9 @@ function PolicyExcerpt({ policyKey, fallback }: { policyKey: PolicyKey; fallback
   const policy = data?.find((item) => item.key === policyKey);
   if (isPending) return <SkeletonList rows={1} />;
   const paragraphs = (policy?.content ?? fallback)
-    .split(/\n{2,}/)
+    .split(/\n+/)
     .filter((block) => block.trim() && !block.trim().startsWith("## "))
-    .slice(0, 2);
+    .slice(0, 3);
   return (
     <>
       {paragraphs.map((paragraph) => <p key={paragraph.slice(0, 32)}>{paragraph.trim()}</p>)}
@@ -323,7 +326,7 @@ function ProductAccordions({ product }: { product: ProductDetailsData }) {
       <Accordion title="الوصف والتفاصيل" defaultOpen>
         {product.description.split("\n").filter(Boolean).map((line) => <p key={line.slice(0, 40)}>{line}</p>)}
       </Accordion>
-      <Accordion title="الاستبدال والإرجاع"><PolicyExcerpt policyKey="returns" fallback="يمكنكِ طلب الاستبدال خلال ثلاثة أيام من الاستلام بشرط بقاء القطعة بحالتها الأصلية." /></Accordion>
+      <Accordion title="سياسة التبديل"><PolicyExcerpt policyKey="returns" fallback="التبديل متاح للمقاسات فقط، ويُطلب عبر واتساب خلال 24 ساعة من استلام الطلب." /></Accordion>
       <Accordion title="الشحن والتوصيل"><PolicyExcerpt policyKey="shipping" fallback="نوصّل إلى جميع مناطق الضفة والقدس والداخل، والدفع عند الاستلام." /></Accordion>
       <Accordion title="إلغاء الطلب"><PolicyExcerpt policyKey="cancellation" fallback="يمكنكِ إلغاء الطلب قبل تأكيده عبر واتساب دون أي رسوم." /></Accordion>
       <Accordion title={totalItems ? `التقييمات (${totalItems}) · ${averageRating}/5` : "التقييمات"}>

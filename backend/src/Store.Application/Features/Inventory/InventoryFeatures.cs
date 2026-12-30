@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Store.Domain.Rules;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Store.Application.Common.Caching;
@@ -66,7 +67,11 @@ public sealed class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery
         IEnumerable<InventoryRowDto> all = productRows.Concat(sizeRows);
         if (request.LowStockOnly) all = all.Where(r => r.IsLow);
 
-        var ordered = all.OrderBy(r => r.Stock).ThenBy(r => r.ProductTitle).ThenBy(r => r.SizeLabel).ToList();
+        // Products that need attention come first; the sizes of one product stay together, smallest to largest.
+        var ordered = all.GroupBy(r => (r.ProductId, r.ProductTitle))
+            .OrderBy(g => g.Min(r => r.Stock)).ThenBy(g => g.Key.ProductTitle).ThenBy(g => g.Key.ProductId)
+            .SelectMany(g => g.OrderBySize(r => r.SizeLabel))
+            .ToList();
         return ordered.ToPagedResult(request.Page, request.PageSize);
     }
 }

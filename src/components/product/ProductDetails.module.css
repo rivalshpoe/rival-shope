@@ -202,7 +202,7 @@
   line-height: 1.95;
   animation: fade 0.25s ease both;
 }
-.accordionBody p { margin: 0; }
+.accordionBody p { margin: 0; white-space: pre-line; }
 .accordionBody :global(.text-link) { width: max-content; color: var(--ink); }
 
 /* --------------------------------------------------------------- lightbox */
@@ -270,7 +270,7 @@
 /* ------------------------------------------------------------- responsive */
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
-  .gallery { position: static; }
+  .gallery { position: relative; top: auto; }
   .mainImage { border-radius: 22px; }
   .arrow { opacity: 1; }
   .reviewGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

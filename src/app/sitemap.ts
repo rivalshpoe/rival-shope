@@ -1,10 +1,13 @@
 import type { MetadataRoute } from "next";
 import { getCategories } from "@/lib/api/endpoints/categories";
 import { getProducts } from "@/lib/api/endpoints/products";
-import { POLICY_ROUTES, ROUTES } from "@/lib/constants/routes";
+import { POLICY_ROUTES, ROUTES, SITE_URL } from "@/lib/constants/routes";
 import type { Category, ProductListItem } from "@/types/api.types";
 
-const baseUrl = "https://rival.ps";
+/** New products appear in the sitemap within an hour. */
+export const revalidate = 3600;
+
+const baseUrl = SITE_URL;
 
 async function loadCatalog(): Promise<{ categories: Category[]; products: ProductListItem[] }> {
   try {

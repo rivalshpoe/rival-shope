@@ -4,6 +4,10 @@ const uploadsOrigin = process.env.UPLOADS_ORIGIN || "http://127.0.0.1:5000";
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  async redirects() {
+    // Links to the old returns policy keep working.
+    return [{ source: "/returns-policy", destination: "/exchange-policy", permanent: true }];
+  },
   async rewrites() {
     // Admin uploads are stored on the API. When the request reaches Next (local dev, or a
     // proxy that does not route /uploads itself), forward it to the API.

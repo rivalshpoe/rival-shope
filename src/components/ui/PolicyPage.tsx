@@ -14,7 +14,7 @@ import styles from "./PolicyPage.module.css";
 const POLICY_LABELS: Record<PolicyKey, string> = {
   order: "الطلب والتوصيل",
   cancellation: "إلغاء الطلب",
-  returns: "الاستبدال والإرجاع",
+  returns: "التبديل",
   shipping: "الشحن والتوصيل",
   privacy: "الخصوصية",
 };
@@ -81,7 +81,7 @@ export function PolicyPage({ policyKey, initialPolicy }: PolicyPageProps) {
         </aside>
 
         <article className={styles.article}>
-          {isError ? (
+          {isError && !data ? (
             <ErrorState error={error} onRetry={() => void refetch()} retrying={isRefetching} />
           ) : isPending || !parsed ? (
             <div className={styles.articleSkeleton}>{Array.from({ length: 4 }, (_, index) => <Skeleton key={index} style={{ height: 90 }} />)}</div>

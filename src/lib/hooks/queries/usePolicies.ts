@@ -21,5 +21,7 @@ export function usePolicy(key: PolicyKey, options: { initialData?: Policy } = {}
     queryFn: ({ signal }) => getPolicy(key, signal),
     staleTime: STALE_TIMES.policies,
     initialData: options.initialData,
+    // The server copy may be an old cached page: show it at once, then refresh price, stock and text.
+    initialDataUpdatedAt: 0,
   });
 }

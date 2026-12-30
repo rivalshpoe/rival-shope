@@ -14,6 +14,7 @@ import type { AdminCategory, AdminProductDetails, AdminProductInput } from "@/ty
 import { AdminError, AdminSkeleton, useToast } from "./AdminFeedback";
 import { Field, ghostIconClass, inputClass, PageTitle, panelClass, PendingButton, secondaryButtonClass, Toggle } from "./AdminUI";
 import { MultiImageUpload } from "./ImageUpload";
+import { sizeRank } from "@/lib/utils/sizeOrder";
 import { adminRoutes, cx, fieldErrorsOf, friendlyError, fromDatetimeLocal, toDatetimeLocal } from "./admin-utils";
 
 // ---------------------------------------------------------------------------
@@ -172,7 +173,9 @@ function ProductFormInner({ product, categories }: { product?: AdminProductDetai
 
   const addSizePreset = (label: string) => {
     if (sizes.fields.some((field) => field.label.toUpperCase() === label)) return;
-    sizes.append({ label, price: Number.isFinite(price) ? price : 0, stock: 0 });
+    const current = form.getValues("sizes");
+    const after = current.findIndex((size) => sizeRank(size.label) > sizeRank(label));
+    sizes.insert(after < 0 ? current.length : after, { label, price: Number.isFinite(price) ? price : 0, stock: 0 });
   };
 
   const submit = form.handleSubmit((values) => {

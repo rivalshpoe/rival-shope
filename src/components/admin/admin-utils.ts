@@ -127,7 +127,7 @@ export const INVENTORY_CHANGE_TONE: Record<InventoryChangeType, Tone> = {
 export const POLICY_LABEL: Record<PolicyKey, string> = {
   order: "سياسة الطلب",
   cancellation: "سياسة الإلغاء",
-  returns: "سياسة الإرجاع",
+  returns: "سياسة التبديل",
   shipping: "سياسة الشحن والتوصيل",
   privacy: "سياسة الخصوصية",
 };

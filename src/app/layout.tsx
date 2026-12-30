@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Kufi_Arabic, Cormorant_Garamond } from "next/font/google";
+import { SITE_URL } from "@/lib/constants/routes";
 import { QueryProvider } from "@/providers/QueryProvider";
 import "./globals.css";
 
@@ -18,7 +19,7 @@ const display = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://rival.ps"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "Rival | ريفال", template: "%s | Rival" },
   description: "وجهتك المختارة بعناية لأناقة نسائية استثنائية.",
   icons: { icon: "/brand/rival-monogram.svg" },

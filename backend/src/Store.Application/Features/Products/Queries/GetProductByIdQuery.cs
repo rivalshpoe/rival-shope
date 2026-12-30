@@ -1,4 +1,5 @@
 using MediatR;
+using Store.Domain.Rules;
 using Microsoft.EntityFrameworkCore;
 using Store.Application.Common.Caching;
 using Store.Application.Common.Exceptions;
@@ -38,7 +39,7 @@ public sealed class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQ
                 Brand = x.Brand != null ? new BrandRefDto(x.Brand.Id, x.Brand.Name, x.Brand.Slug) : null,
                 Images = x.Images.OrderByDescending(i => i.IsPrimary).ThenBy(i => i.SortOrder).Select(i => new ProductImageDto(i.Url, i.IsPrimary, i.SortOrder)).ToList(),
                 Colors = x.Colors.Select(c => new ProductColorDto(c.Id, c.Name, c.HexCode)).ToList(),
-                Sizes = x.Sizes.OrderBy(s => s.CreatedAt).Select(s => new ProductSizeDto(s.Id, s.Label, s.Price, s.Stock > 0)).ToList()
+                Sizes = x.Sizes.Select(s => new ProductSizeDto(s.Id, s.Label, s.Price, s.Stock > 0)).ToList()
             })
             .FirstOrDefaultAsync(ct);
 
@@ -55,7 +56,7 @@ public sealed class GetProductByIdQueryHandler : IRequestHandler<GetProductByIdQ
             && (!p.DiscountStartAt.HasValue || p.DiscountStartAt <= now)
             && (!p.DiscountEndAt.HasValue || p.DiscountEndAt >= now);
 
-        return new ProductDetailsDto(p.Id, p.Title, p.Slug, p.Description, p.Images, p.Colors, p.Sizes,
+        return new ProductDetailsDto(p.Id, p.Title, p.Slug, p.Description, p.Images, p.Colors, p.Sizes.OrderBySize(s => s.Label).ToList(),
             p.Price, p.DiscountPrice, isDiscountActive,
             p.HasSizes ? p.Sizes.Count(s => s.InStock) : p.Stock,
             p.HasSizes, p.HasColors, p.CategoryId, p.CategoryName, p.CategorySlug, p.Brand, related);

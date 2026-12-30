@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { getEffectivePrice, getProduct } from "@/lib/api/endpoints/products";
 import { isNotFoundError } from "@/lib/api/errors";
+import { ROUTES } from "@/lib/constants/routes";
 import type { ProductDetails as ProductDetailsData } from "@/types/api.types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -23,10 +24,23 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await loadProduct(id);
   if (!product) return { title: "تفاصيل المنتج", description: "اكتشفي تفاصيل هذه القطعة المختارة من ريفال." };
   const primary = product.images.find((image) => image.isPrimary) ?? product.images[0];
+  const url = ROUTES.product(product.id);
+  const description = product.description.split("\n")[0].slice(0, 160);
+  // The card Facebook, WhatsApp and Instagram show for a shared product link.
   return {
     title: product.title,
-    description: product.description.split("\n")[0].slice(0, 160),
-    openGraph: primary ? { images: [primary.url] } : undefined,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "website",
+      siteName: "Rival | ريفال",
+      locale: "ar_PS",
+      url,
+      title: product.title,
+      description: description || "اكتشفي تفاصيل هذه القطعة المختارة من ريفال.",
+      images: primary ? [{ url: primary.url, alt: product.title }] : undefined,
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/constants/routes";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/mgmt-portal-x7k9", "/checkout", "/cart"],
       },
     ],
-    sitemap: "https://rival.ps/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }
