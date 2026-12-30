@@ -50,6 +50,31 @@ public class AdminSessionTests(RivalApiFactory factory) : IClassFixture<RivalApi
         Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(second)).Status);
     }
 
+    [DbFact]
+    public async Task A_finished_session_in_another_browser_does_not_end_the_current_one()
+    {
+        var first = await NewSessionAsync();
+        var second = (await RefreshAsync(first)).Token!;
+        var third = (await RefreshAsync(second)).Token!;
+        await SendAsync("logout", third);
+        await AgeAsync(first, TimeSpan.FromMinutes(5));
+        var current = await NewSessionAsync();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(first)).Status);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await RefreshAsync(third)).Status);
+        Assert.Equal(HttpStatusCode.OK, (await RefreshAsync(current)).Status);
+    }
+
+    [DbFact]
+    public async Task Rejected_refresh_deletes_the_dead_cookie()
+    {
+        var token = await NewSessionAsync();
+        await SendAsync("logout", token);
+        var response = await SendAsync("refresh", token);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Contains(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith("rival_refresh=;"));
+    }
+
     private async Task<string> NewSessionAsync()
     {
         var (raw, hash) = factory.Services.GetRequiredService<IJwtTokenGenerator>().GenerateRefreshToken();

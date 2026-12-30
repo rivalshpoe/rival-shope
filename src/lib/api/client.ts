@@ -10,7 +10,8 @@ import { AppError, toAppError } from "./errors";
 type RetryConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 export const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1",
+  // On the server, API_INTERNAL_URL skips the trip through the public address. It is undefined in the browser.
+  baseURL: process.env.API_INTERNAL_URL || process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1",
   timeout: 15_000,
   withCredentials: true,
   headers: { Accept: "application/json" },

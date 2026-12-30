@@ -96,7 +96,7 @@
 .addButton {
   color: white;
   background: var(--ink);
-  animation: attract 3s ease-in-out infinite;
+  animation: attract 3s ease-in-out 4s infinite; /* starts after the page has loaded, when phones are busiest */
 }
 .addButton:hover,
 .addButton:focus-visible { animation: none; background: #29241f; }

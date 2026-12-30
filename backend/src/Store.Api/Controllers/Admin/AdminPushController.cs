@@ -10,6 +10,7 @@ namespace Store.Api.Controllers.Admin;
 public sealed class AdminPushController : ApiControllerBase
 {
     public sealed record EndpointRequest(string Endpoint);
+    public sealed record ProblemRequest(string Step, string Error);
 
     [HttpGet("config")]
     public async Task<IActionResult> Config(CancellationToken ct) => Success(await Sender.Send(new GetPushConfigQuery(), ct));
@@ -25,6 +26,13 @@ public sealed class AdminPushController : ApiControllerBase
     public async Task<IActionResult> Unsubscribe([FromBody] EndpointRequest request, CancellationToken ct)
     {
         await Sender.Send(new UnsubscribePushCommand(request.Endpoint), ct);
+        return SuccessNoContent();
+    }
+
+    [HttpPost("problem")]
+    public async Task<IActionResult> Problem([FromBody] ProblemRequest request, CancellationToken ct)
+    {
+        await Sender.Send(new ReportPushProblemCommand(request.Step, request.Error, Request.Headers.UserAgent.ToString()), ct);
         return SuccessNoContent();
     }
 

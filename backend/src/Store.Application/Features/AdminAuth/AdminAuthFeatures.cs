@@ -216,9 +216,9 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         var token = await _db.RefreshTokens.Include(t => t.AdminUser).FirstOrDefaultAsync(t => t.TokenHash == hash, ct);
         if (token is null || token.ExpiresAt <= now || !token.AdminUser.IsActive || (token.RevokedAt is not null && !await IsHarmlessReplayAsync(token, now, ct)))
         {
-            if (token is { RevokedAt: not null })
+            if (token is { RevokedAt: not null } && await IsSessionAliveAsync(token, now, ct))
             {
-                // Reuse of a rotated token ⇒ possible theft: revoke the whole chain for this admin.
+                // Reuse of a rotated token while its session is still in use ⇒ possible theft: sign this admin out everywhere.
                 await _db.RefreshTokens.Where(t => t.AdminUserId == token.AdminUserId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(t => t.SetProperty(x => x.RevokedAt, now), ct);
                 _audit.Log("RefreshTokenReuseDetected", nameof(RefreshToken), token.Id, null, adminEmailOverride: token.AdminUser.Email);
@@ -256,6 +256,20 @@ public sealed class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCom
         var successor = await _db.RefreshTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == token.ReplacedByTokenHash, ct);
         if (successor is null || (successor.RevokedAt is not null && successor.ReplacedByTokenHash is null)) return false;
         return successor.IsActive(now) || now - token.RevokedAt <= ReplayGrace;
+    }
+
+    /// <summary>
+    /// Follows the rotations of <paramref name="token"/> to the last token of its session. Another browser that still holds a
+    /// token of a finished session (logged out, expired, revoked) gains nothing with it, so it must not end the current session.
+    /// </summary>
+    private async Task<bool> IsSessionAliveAsync(RefreshToken token, DateTime now, CancellationToken ct)
+    {
+        var later = await _db.RefreshTokens.AsNoTracking()
+            .Where(t => t.AdminUserId == token.AdminUserId && t.CreatedAt >= token.CreatedAt)
+            .ToDictionaryAsync(t => t.TokenHash, ct);
+        var last = token;
+        while (last.ReplacedByTokenHash is { } next && later.Remove(next, out var successor)) last = successor;
+        return last.IsActive(now);
     }
 }
 

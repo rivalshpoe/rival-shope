@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using FluentValidation;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Store.Application.Common.Exceptions;
 using Store.Application.Common.Interfaces;
 using Store.Domain.Entities;
@@ -16,6 +17,8 @@ public sealed record SubscribePushCommand(string Endpoint, string P256dh, string
 public sealed record UnsubscribePushCommand(string Endpoint) : IRequest<Unit>;
 /// <summary>Sends a sample notification to one registered device.</summary>
 public sealed record SendTestPushCommand(string Endpoint) : IRequest<Unit>;
+/// <summary>Why a device could not turn notifications on. The error happens inside the browser, so the server log is the only trace of it.</summary>
+public sealed record ReportPushProblemCommand(string Step, string Error, string? Browser) : IRequest<Unit>;
 
 public sealed class SubscribePushCommandValidator : AbstractValidator<SubscribePushCommand>
 {
@@ -24,6 +27,15 @@ public sealed class SubscribePushCommandValidator : AbstractValidator<SubscribeP
         RuleFor(x => x.Endpoint).Must(PushEndpoint.IsAllowed).WithMessage("خدمة الإشعارات في هذا المتصفح غير مدعومة.");
         RuleFor(x => x.P256dh).Must(v => PushEndpoint.DecodesTo(v, 65)).WithMessage("مفتاح الاشتراك غير صالح.");
         RuleFor(x => x.Auth).Must(v => PushEndpoint.DecodesTo(v, 16)).WithMessage("مفتاح الاشتراك غير صالح.");
+    }
+}
+
+public sealed class ReportPushProblemCommandValidator : AbstractValidator<ReportPushProblemCommand>
+{
+    public ReportPushProblemCommandValidator()
+    {
+        RuleFor(x => x.Step).NotEmpty().MaximumLength(20);
+        RuleFor(x => x.Error).NotEmpty().MaximumLength(300);
     }
 }
 
@@ -95,4 +107,17 @@ public sealed class SendTestPushCommandHandler(IApplicationDbContext db, IPushSe
             throw new Common.Exceptions.ValidationException("endpoint", "تعذّر إرسال الإشعار التجريبي. يُرجى إيقاف الإشعارات ثم تفعيلها من جديد.");
         return Unit.Value;
     }
+}
+
+public sealed class ReportPushProblemCommandHandler(ILogger<ReportPushProblemCommandHandler> logger) : IRequestHandler<ReportPushProblemCommand, Unit>
+{
+    public Task<Unit> Handle(ReportPushProblemCommand request, CancellationToken ct)
+    {
+        logger.LogWarning("Push activation failed at {Step}: {Error} in {Browser}", OneLine(request.Step), OneLine(request.Error), OneLine(request.Browser));
+        return Task.FromResult(Unit.Value);
+    }
+
+    /// <summary>Browser text: without control characters it cannot fake extra log lines.</summary>
+    private static string OneLine(string? value) =>
+        new((value ?? "").Take(300).Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 }

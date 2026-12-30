@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CatalogExperience } from "@/components/product/CatalogExperience";
-import { SkeletonProductGrid } from "@/components/ui/Skeleton";
+import { prefetchCatalog, type PageSearchParams } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "المتجر",
   description: "تصفّحي جميع اختيارات ريفال: حقائب، نظارات، مشدات كولومبية، إكسسوارات وحرير.",
 };
-export const revalidate = 60;
 
-export default function ProductsPage() {
+export default async function ProductsPage({ searchParams }: { searchParams: PageSearchParams }) {
+  const queryClient = await prefetchCatalog(searchParams);
   return (
-    <Suspense fallback={<div className="container section"><SkeletonProductGrid /></div>}>
+    <HydrationBoundary state={dehydrate(queryClient)}>
       <CatalogExperience />
-    </Suspense>
+    </HydrationBoundary>
   );
 }

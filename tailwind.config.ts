@@ -16,8 +16,8 @@ const config: Config = {
         taupe: "#847465",
       },
       fontFamily: {
-        sans: ["var(--font-arabic)", "Arial", "sans-serif"],
-        display: ["var(--font-display)", "var(--font-arabic)", "serif"],
+        sans: ["var(--font-arabic-core)", "var(--font-arabic)", "Arial", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-arabic-core)", "var(--font-arabic)", "serif"],
       },
       boxShadow: {
         luxury: "0 24px 70px rgba(17, 13, 9, .12)",

@@ -20,6 +20,11 @@ export async function unsubscribePush(endpoint: string): Promise<void> {
   await apiClient.post("/admin/push/unsubscribe", { endpoint });
 }
 
+/** Leaves a trace on the server of an error that only happens inside the phone's browser. */
+export async function reportPushProblem(step: string, error: string): Promise<void> {
+  await apiClient.post("/admin/push/problem", { step, error });
+}
+
 export async function sendTestPush(endpoint: string): Promise<void> {
   await apiClient.post("/admin/push/test", { endpoint });
 }

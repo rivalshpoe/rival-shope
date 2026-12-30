@@ -60,7 +60,10 @@ public sealed class GlobalExceptionMiddleware
             return;
         }
 
+        // Clear() also drops Set-Cookie; a rejected refresh must still delete the dead session cookie in the browser.
+        var cookies = context.Response.Headers.SetCookie;
         context.Response.Clear();
+        context.Response.Headers.SetCookie = cookies;
         context.Response.StatusCode = status;
         context.Response.ContentType = "application/json; charset=utf-8";
         if (retryAfter is > 0) context.Response.Headers.RetryAfter = retryAfter.Value.ToString();

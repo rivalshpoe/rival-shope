@@ -9,20 +9,10 @@ import { SectionHead } from "@/components/ui/SectionHead";
 import { SkeletonProductGrid } from "@/components/ui/Skeleton";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { ROUTES } from "@/lib/constants/routes";
+import { readCatalogParams, SORT_OPTIONS } from "@/lib/catalog";
 import { useBrands, useCategoryBySlug, useProducts } from "@/lib/hooks/queries";
-import type { ProductSort } from "@/types/api.types";
 import { ProductGrid } from "./ProductCard";
 import styles from "./CatalogExperience.module.css";
-
-const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: "newest", label: "الأحدث" },
-  { value: "bestselling", label: "الأكثر طلبًا" },
-  { value: "priceAsc", label: "السعر: الأقل أولًا" },
-  { value: "priceDesc", label: "السعر: الأعلى أولًا" },
-];
-
-const isSort = (value: string | null): value is ProductSort =>
-  SORT_OPTIONS.some((option) => option.value === value);
 
 type CatalogExperienceProps = {
   /** Main category slug (from `/category/[slug]`). */
@@ -35,9 +25,7 @@ export function CatalogExperience({ categorySlug, subCategorySlug }: CatalogExpe
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const sortParam = searchParams.get("sort");
-  const sort: ProductSort = isSort(sortParam) ? sortParam : "newest";
-  const brandSlug = searchParams.get("brand") ?? undefined;
+  const { sort, brandSlug } = readCatalogParams(searchParams);
 
   const activeSlug = subCategorySlug ?? categorySlug;
   const categories = useCategoryBySlug(activeSlug);

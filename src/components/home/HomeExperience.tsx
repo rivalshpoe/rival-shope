@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
-import { useReducedMotion } from "framer-motion";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpLeft, ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
 import { ProductCard, ProductGrid } from "@/components/product/ProductCard";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -10,6 +9,7 @@ import { SectionHead } from "@/components/ui/SectionHead";
 import { Skeleton, SkeletonList, SkeletonProductGrid, SkeletonTiles } from "@/components/ui/Skeleton";
 import { SmartImage } from "@/components/ui/SmartImage";
 import { Spinner } from "@/components/ui/Spinner";
+import { HOME_LISTS } from "@/lib/api/queryOptions";
 import { ROUTES } from "@/lib/constants/routes";
 import { useBrands, useCategoryTree, useProductPage, useProducts, useReviews } from "@/lib/hooks/queries";
 import type { Review } from "@/types/api.types";
@@ -21,18 +21,19 @@ const HERO_SLIDES = [
   { src: "/home/hero-silk.png", alt: "حرير للبشرة والشعر من ريفال" },
 ] as const;
 
+/** Each `Suspense` lets React start up one section at a time, so the page answers touches while the rest is still loading. */
 export function HomeExperience() {
   return (
     <>
       <Hero />
-      <CategoriesSection />
+      <Suspense><CategoriesSection /></Suspense>
       <div className={styles.strip} aria-hidden="true">
         <span>RIVAL EDIT</span><i>تفاصيل تختاركِ</i><span>CURATED LUXURY</span><i>أناقة بلا مجهود</i>
       </div>
-      <NewArrivalsSection />
-      <BrandsSection />
-      <BrowseAllSection />
-      <ReviewsSection />
+      <Suspense><NewArrivalsSection /></Suspense>
+      <Suspense><BrandsSection /></Suspense>
+      <Suspense><BrowseAllSection /></Suspense>
+      <Suspense><ReviewsSection /></Suspense>
     </>
   );
 }
@@ -42,7 +43,12 @@ export function HomeExperience() {
 /* -------------------------------------------------------------------------- */
 
 function Hero() {
-  const reducedMotion = useReducedMotion();
+  // The second slide only appears after 6 seconds, so its images wait until the first screen has loaded.
+  const [showAllSlides, setShowAllSlides] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShowAllSlides(true), 3_000);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <section className={styles.hero} aria-label="مقدمة">
       <div className={styles.heroMedia}>
@@ -50,9 +56,9 @@ function Hero() {
           <div
             className={styles.slide}
             key={slide.src}
-            style={reducedMotion ? undefined : { animationDelay: `${index * 7}s` }}
+            style={{ animationDelay: `${index * 7}s` }}
           >
-            <SmartImage src={slide.src} alt={index === 0 ? slide.alt : ""} fill sizes="100vw" priority={index === 0} />
+            {(index === 0 || showAllSlides) && <SmartImage src={slide.src} alt={index === 0 ? slide.alt : ""} fill sizes="100vw" priority={index === 0} />}
           </div>
         ))}
         <div className={styles.heroShade} />
@@ -86,7 +92,7 @@ function CategoriesSection() {
         <div className={styles.categoryGrid}>
           {tree.map((category, index) => (
             <Link href={ROUTES.category(category.slug)} className={styles.categoryCard} key={category.id}>
-              <SmartImage src={category.imageUrl} alt="" fill sizes="(max-width: 680px) 50vw, 33vw" priority={index === 0} />
+              <SmartImage src={category.imageUrl} alt="" fill sizes="(max-width: 680px) 50vw, 33vw" />
               <div>
                 <small>{String(index + 1).padStart(2, "0")}</small>
                 <h3>{category.name}</h3>
@@ -107,7 +113,7 @@ function CategoriesSection() {
 
 function NewArrivalsSection() {
   const rail = useRef<HTMLDivElement>(null);
-  const { data, isPending, isError, error, refetch, isRefetching } = useProductPage({ sort: "newest", pageSize: 8 });
+  const { data, isPending, isError, error, refetch, isRefetching } = useProductPage(HOME_LISTS.newArrivals);
   const scroll = (direction: 1 | -1) => rail.current?.scrollBy({ left: direction * 320, behavior: "smooth" });
   return (
     <section className="section container">
@@ -168,7 +174,7 @@ function BrandsSection() {
 /* -------------------------------------------------------------------------- */
 
 function BrowseAllSection() {
-  const { items, totalItems, progress, isPending, isError, error, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage } = useProducts({ sort: "newest" });
+  const { items, totalItems, progress, isPending, isError, error, refetch, isRefetching, hasNextPage, fetchNextPage, isFetchingNextPage } = useProducts(HOME_LISTS.browseAll);
   return (
     <section className="section container">
       <SectionHead eyebrow="اختاري ما يعبّر عنكِ" title="تصفّحي كل القطع" description="تشكيلة متجددة، حيث تجدين الجمال في كل اختيار." />
@@ -210,7 +216,7 @@ export function LoadMore({ shown, total, progress, hasMore, loading, onLoad }: {
 /* -------------------------------------------------------------------------- */
 
 function ReviewsSection() {
-  const { items, isPending, isError, error, refetch, isRefetching, averageRating } = useReviews({ pageSize: 6 });
+  const { items, isPending, isError, error, refetch, isRefetching, averageRating } = useReviews(HOME_LISTS.reviews);
   return (
     <section className={`section ${styles.reviews}`}>
       <div className="container">

@@ -1,25 +1,14 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { CatalogExperience } from "@/components/product/CatalogExperience";
-import { SkeletonProductGrid } from "@/components/ui/Skeleton";
-import { findCategoryBySlug, getCategories } from "@/lib/api/endpoints/categories";
-import { queryKeys } from "@/lib/constants/query";
-import { getQueryClient } from "@/providers/queryClient";
+import { findCategoryBySlug } from "@/lib/api/endpoints/categories";
+import { loadNavigation, prefetchCatalog, type PageSearchParams } from "@/lib/catalog";
 
-type Props = { params: Promise<{ slug: string; subSlug: string }> };
-
-export const revalidate = 60;
-
-async function loadCategories() {
-  const queryClient = getQueryClient();
-  const categories = await queryClient.fetchQuery({ queryKey: queryKeys.categories, queryFn: () => getCategories() }).catch(() => []);
-  return { queryClient, categories };
-}
+type Props = { params: Promise<{ slug: string; subSlug: string }>; searchParams: PageSearchParams };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug, subSlug } = await params;
-  const { categories } = await loadCategories();
+  const { categories } = await loadNavigation();
   const parent = findCategoryBySlug(categories, slug);
   const child = findCategoryBySlug(categories, subSlug);
   return {
@@ -29,14 +18,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function SubCategoryPage({ params }: Props) {
+export default async function SubCategoryPage({ params, searchParams }: Props) {
   const { slug, subSlug } = await params;
-  const { queryClient } = await loadCategories();
+  const queryClient = await prefetchCatalog(searchParams, subSlug);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <Suspense fallback={<div className="container section"><SkeletonProductGrid /></div>}>
-        <CatalogExperience categorySlug={slug} subCategorySlug={subSlug} />
-      </Suspense>
+      <CatalogExperience categorySlug={slug} subCategorySlug={subSlug} />
     </HydrationBoundary>
   );
 }

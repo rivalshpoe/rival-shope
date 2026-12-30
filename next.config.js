@@ -14,6 +14,7 @@ const nextConfig = {
     return [{ source: "/uploads/:path*", destination: `${uploadsOrigin}/uploads/:path*` }];
   },
   images: {
+    minimumCacheTTL: 2678400, // 31 days: the site's own pictures; a replaced picture needs a new file name.
     remotePatterns: [
       { protocol: "https", hostname: "images.unsplash.com" },
       { protocol: "https", hostname: "images.pexels.com" },

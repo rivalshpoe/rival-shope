@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { ProductDetails } from "@/components/product/ProductDetails";
 import { getEffectivePrice, getProduct } from "@/lib/api/endpoints/products";
 import { isNotFoundError } from "@/lib/api/errors";
@@ -11,13 +12,13 @@ type Props = { params: Promise<{ id: string }> };
 export const revalidate = 60;
 
 /** `null` = not found; `undefined` = temporarily unavailable (client will retry). */
-async function loadProduct(id: string): Promise<ProductDetailsData | null | undefined> {
+const loadProduct = cache(async (id: string): Promise<ProductDetailsData | null | undefined> => {
   try {
     return await getProduct(id);
   } catch (error) {
     return isNotFoundError(error) ? null : undefined;
   }
-}
+});
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;

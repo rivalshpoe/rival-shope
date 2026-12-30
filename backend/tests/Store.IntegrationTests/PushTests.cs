@@ -20,6 +20,7 @@ public class PushTests(RivalApiFactory factory) : IClassFixture<RivalApiFactory>
     [InlineData("subscribe")]
     [InlineData("unsubscribe")]
     [InlineData("test")]
+    [InlineData("problem")]
     public async Task Push_endpoints_require_an_admin(string action)
     {
         var response = await factory.CreateClient().PostAsJsonAsync($"/api/v1/admin/push/{action}", new { endpoint = "x" });

@@ -2,18 +2,15 @@
 
 import { useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { getReviews, REVIEWS_PAGE_SIZE } from "@/lib/api/endpoints/reviews";
-import { queryKeys, STALE_TIMES } from "@/lib/constants/query";
-import type { ReviewsQuery } from "@/types/api.types";
+import { reviewListOptions } from "@/lib/api/queryOptions";
+import { STALE_TIMES } from "@/lib/constants/query";
+import type { ApiListData, Review, ReviewsQuery } from "@/types/api.types";
 
 /** Approved reviews, optionally scoped to one product. Infinite for "show more". */
 export function useReviews(query: Omit<ReviewsQuery, "page"> = {}, options: { enabled?: boolean } = {}) {
-  const pageSize = query.pageSize ?? REVIEWS_PAGE_SIZE;
   const result = useInfiniteQuery({
-    queryKey: queryKeys.reviews({ ...query, pageSize }),
-    queryFn: ({ pageParam, signal }) => getReviews({ ...query, pageSize, page: pageParam }, signal),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
+    ...reviewListOptions(query),
+    getNextPageParam: (lastPage: ApiListData<Review>) =>
       lastPage.pagination.page < lastPage.pagination.totalPages ? lastPage.pagination.page + 1 : undefined,
     staleTime: STALE_TIMES.reviews,
     enabled: options.enabled ?? true,

@@ -1,7 +1,7 @@
 export { useCategories, useCategoryTree, useCategoryBySlug, categoriesQueryOptions } from "./useCategories";
 export type { CategoryTreeNode } from "./useCategories";
 export { useBrands, brandsQueryOptions } from "./useBrands";
-export { useProducts, useProductPage, productsInfiniteOptions } from "./useProducts";
+export { useProducts, useProductPage } from "./useProducts";
 export { useProduct, useProductsByIds, productQueryOptions } from "./useProduct";
 export { useSearch } from "./useSearch";
 export { usePolicies, usePolicy } from "./usePolicies";
