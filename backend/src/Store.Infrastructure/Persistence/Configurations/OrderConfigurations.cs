@@ -131,6 +131,7 @@ public sealed class NotificationConfiguration : IEntityTypeConfiguration<Notific
         b.Property(x => x.Message).HasMaxLength(500).IsRequired();
         b.HasIndex(x => x.RelatedOrderId);
         b.HasIndex(x => x.CreatedAt).HasFilter("\"IsResolved\" = false").HasDatabaseName("IX_Notifications_Unresolved_Partial");
+        b.HasIndex(x => x.CreatedAt, "IX_Notifications_Unpushed_Partial").HasFilter("\"PushedAt\" IS NULL");
     }
 }
 
@@ -140,5 +141,18 @@ public sealed class InvoiceCounterConfiguration : IEntityTypeConfiguration<Invoi
     {
         b.ToTable("InvoiceCounters");
         b.HasKey(x => x.Date);
+    }
+}
+
+public sealed class PushSubscriptionConfiguration : IEntityTypeConfiguration<PushSubscription>
+{
+    public void Configure(EntityTypeBuilder<PushSubscription> b)
+    {
+        b.ToTable("PushSubscriptions");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Endpoint).HasMaxLength(1000).IsRequired();
+        b.Property(x => x.P256dh).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Auth).HasMaxLength(200).IsRequired();
+        b.HasIndex(x => x.Endpoint).IsUnique();
     }
 }

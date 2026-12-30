@@ -28,6 +28,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ensureAdminSession } from "@/lib/api/client";
 import { getAdminMe, logoutAdmin } from "@/lib/api/endpoints/adminAuth";
 import { useUnresolvedNotifications } from "@/lib/hooks/queries/admin/useAdminNotifications";
+import { disablePush } from "@/lib/push";
 import { useAdminAuthStore } from "@/lib/store/adminAuthStore";
 import { Spinner, ToastProvider } from "./AdminFeedback";
 import { ADMIN_LOGIN, adminRoutes, cx, formatNumber, formatRelative, NOTIFICATION_TYPE_LABEL } from "./admin-utils";
@@ -181,6 +182,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const logout = async () => {
     if (loggingOut) return;
     setLoggingOut(true);
+    // Alerts carry customer names, so a signed-out device must stop receiving them.
+    await disablePush().catch(() => undefined);
     try {
       await logoutAdmin();
     } catch {

@@ -77,3 +77,14 @@ public sealed class EmailOptions
     /// <summary>"Resend" or "Development" (logs the OTP instead of sending).</summary>
     public string Provider { get; set; } = "Development";
 }
+
+/// <summary>VAPID key pair for admin Web Push. Leave the keys empty to turn phone notifications off.</summary>
+public sealed class WebPushOptions
+{
+    public const string Section = "WebPush";
+    public string PublicKey { get; set; } = string.Empty;
+    public string PrivateKey { get; set; } = string.Empty;
+    /// <summary>Contact for the push services: a mailto: or https: URL.</summary>
+    public string Subject { get; set; } = "https://rival-shope.com";
+    public bool IsConfigured => PublicKey.Length > 0 && PrivateKey.Length > 0;
+}

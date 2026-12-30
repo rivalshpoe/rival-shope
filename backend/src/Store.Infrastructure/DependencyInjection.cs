@@ -12,6 +12,7 @@ using Store.Infrastructure.Images;
 using Store.Infrastructure.Options;
 using Store.Infrastructure.Persistence;
 using Store.Infrastructure.Persistence.Seed;
+using Store.Infrastructure.Push;
 using Store.Infrastructure.Security;
 using Store.Infrastructure.Storage;
 
@@ -56,6 +57,7 @@ public static class DependencyInjection
         AddRedis(services, configuration);
         AddEmail(services, configuration, environment);
         AddStorage(services, configuration);
+        AddPush(services, configuration);
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddSingleton<IImageProcessor, ImageSharpProcessor>();
@@ -185,6 +187,15 @@ public static class DependencyInjection
         {
             services.AddSingleton<IEmailSender, DevelopmentEmailSender>();
         }
+    }
+
+    private static void AddPush(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(WebPushOptions.Section);
+        services.Configure<WebPushOptions>(section);
+        services.AddHttpClient<IPushSender, WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+        if (section.Get<WebPushOptions>() is { IsConfigured: true }) services.AddHostedService<PushDispatcher>();
     }
 
     private static void AddStorage(IServiceCollection services, IConfiguration configuration)

@@ -126,6 +126,9 @@ Security__AesKey=<32-byte-base64>
 Resend__ApiKey=<من لوحة Resend، ليس من Git>
 Resend__From=Rival <onboarding@resend.dev>
 Email__Provider=Resend
+# إشعارات جوال الأدمن (زوج VAPID، انظر أدناه). اتركهما فارغين لتعطيلها.
+WebPush__PublicKey=
+WebPush__PrivateKey=
 Admin__Email=rivalshpoe@gmail.com
 Cors__AllowedOrigins__0=https://YOUR_DOMAIN
 Storage__Provider=Local
@@ -134,6 +137,8 @@ Database__AutoMigrate=true
 ```
 
 كلمة مرور Postgres هنا خاصة بالحاوية. بعد أول إقلاع طبّق `db/security/02-grant-privileges.sql` حتى يعمل التطبيق بدور `rival_app` (DML فقط) ويبقى دور المالك للـ Migrations. خطوات الأدوار في `docs/DATABASE.md`.
+
+مفاتيح `WebPush__*` زوج P-256 بصيغة base64url (المفتاح العام 65 بايت، والخاص 32). ولّدها مرة واحدة على السيرفر؛ تغييرها يُلغي اشتراك كل الأجهزة ويلزم تفعيل الإشعارات من جديد.
 
 مفتاح Resend على هذا الجهاز موجود فقط في .NET User Secrets، خارج المستودع. انسخه إلى `.env` على السيرفر يدويًا ولا تلصقه في أمر يظهر في سجل الطرفية المشترك.
 

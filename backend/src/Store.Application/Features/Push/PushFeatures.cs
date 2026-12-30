@@ -1,0 +1,98 @@
+using System.Buffers.Text;
+using FluentValidation;
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using Store.Application.Common.Exceptions;
+using Store.Application.Common.Interfaces;
+using Store.Domain.Entities;
+
+namespace Store.Application.Features.Push;
+
+/// <summary><see cref="PublicKey"/> is the VAPID public key the browser needs to subscribe.</summary>
+public sealed record PushConfigDto(bool Enabled, string? PublicKey);
+
+public sealed record GetPushConfigQuery : IRequest<PushConfigDto>;
+public sealed record SubscribePushCommand(string Endpoint, string P256dh, string Auth) : IRequest<Unit>;
+public sealed record UnsubscribePushCommand(string Endpoint) : IRequest<Unit>;
+/// <summary>Sends a sample notification to one registered device.</summary>
+public sealed record SendTestPushCommand(string Endpoint) : IRequest<Unit>;
+
+public sealed class SubscribePushCommandValidator : AbstractValidator<SubscribePushCommand>
+{
+    public SubscribePushCommandValidator()
+    {
+        RuleFor(x => x.Endpoint).Must(PushEndpoint.IsAllowed).WithMessage("خدمة الإشعارات في هذا المتصفح غير مدعومة.");
+        RuleFor(x => x.P256dh).Must(v => PushEndpoint.DecodesTo(v, 65)).WithMessage("مفتاح الاشتراك غير صالح.");
+        RuleFor(x => x.Auth).Must(v => PushEndpoint.DecodesTo(v, 16)).WithMessage("مفتاح الاشتراك غير صالح.");
+    }
+}
+
+public static class PushEndpoint
+{
+    public const int MaxLength = 1000;
+
+    // The API POSTs to this URL, so only the browser vendors' push services are accepted (no SSRF).
+    private static readonly string[] AllowedHosts =
+        ["fcm.googleapis.com", "push.services.mozilla.com", "notify.windows.com", "push.apple.com"];
+
+    public static bool IsAllowed(string? endpoint) =>
+        endpoint is { Length: > 0 and <= MaxLength }
+        && Uri.TryCreate(endpoint, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0
+        && AllowedHosts.Any(h => uri.IdnHost.Equals(h, StringComparison.OrdinalIgnoreCase)
+                                 || uri.IdnHost.EndsWith("." + h, StringComparison.OrdinalIgnoreCase));
+
+    public static bool DecodesTo(string? base64Url, int bytes) =>
+        base64Url is { Length: > 0 and <= 200 } && Base64Url.IsValid(base64Url, out var length) && length == bytes;
+}
+
+public sealed class GetPushConfigQueryHandler(IPushSender push) : IRequestHandler<GetPushConfigQuery, PushConfigDto>
+{
+    public Task<PushConfigDto> Handle(GetPushConfigQuery request, CancellationToken ct) =>
+        Task.FromResult(new PushConfigDto(push.PublicKey is not null, push.PublicKey));
+}
+
+public sealed class SubscribePushCommandHandler(IApplicationDbContext db, IAuditLogger audit) : IRequestHandler<SubscribePushCommand, Unit>
+{
+    public async Task<Unit> Handle(SubscribePushCommand request, CancellationToken ct)
+    {
+        // Idempotent: the dashboard re-sends its subscription on every visit.
+        var existing = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct);
+        if (existing is null)
+        {
+            existing = new PushSubscription { Endpoint = request.Endpoint };
+            db.PushSubscriptions.Add(existing);
+            audit.Log("PushEnabled", nameof(PushSubscription), existing.Id);
+        }
+        existing.P256dh = request.P256dh;
+        existing.Auth = request.Auth;
+        await db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
+}
+
+public sealed class UnsubscribePushCommandHandler(IApplicationDbContext db, IAuditLogger audit) : IRequestHandler<UnsubscribePushCommand, Unit>
+{
+    public async Task<Unit> Handle(UnsubscribePushCommand request, CancellationToken ct)
+    {
+        var existing = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct);
+        if (existing is null) return Unit.Value;
+        db.PushSubscriptions.Remove(existing);
+        audit.Log("PushDisabled", nameof(PushSubscription), existing.Id);
+        await db.SaveChangesAsync(ct);
+        return Unit.Value;
+    }
+}
+
+public sealed class SendTestPushCommandHandler(IApplicationDbContext db, IPushSender push) : IRequestHandler<SendTestPushCommand, Unit>
+{
+    public async Task<Unit> Handle(SendTestPushCommand request, CancellationToken ct)
+    {
+        var subscription = await db.PushSubscriptions.AsNoTracking().FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct)
+                           ?? throw new NotFoundException("الجهاز", request.Endpoint);
+        var result = await push.SendAsync(subscription, new PushPayload("إشعار تجريبي", "الإشعارات تعمل على هذا الجهاز.", null, "test"), ct);
+        if (result != PushSendResult.Sent)
+            throw new Common.Exceptions.ValidationException("endpoint", "تعذّر إرسال الإشعار التجريبي. يُرجى إيقاف الإشعارات ثم تفعيلها من جديد.");
+        return Unit.Value;
+    }
+}

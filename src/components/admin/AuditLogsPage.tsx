@@ -19,6 +19,8 @@ const VERBS: Array<{ prefix: string; label: string; tone: Tone }> = [
   { prefix: "Collect", label: "تحصيل", tone: "gold" },
   { prefix: "Approve", label: "اعتماد", tone: "green" },
   { prefix: "Resolve", label: "حل إشعار", tone: "slate" },
+  { prefix: "PushEnabled", label: "تفعيل", tone: "green" },
+  { prefix: "PushDisabled", label: "إيقاف", tone: "slate" },
   { prefix: "Login", label: "تسجيل دخول", tone: "slate" },
   { prefix: "Logout", label: "تسجيل خروج", tone: "slate" },
 ];
@@ -44,6 +46,7 @@ const ENTITY_LABEL: Record<string, string> = {
   Policy: "سياسة",
   Review: "تقييم",
   Session: "جلسة",
+  PushSubscription: "إشعارات الجوال",
 };
 
 export function AuditLogsPage() {

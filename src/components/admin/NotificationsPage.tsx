@@ -7,6 +7,7 @@ import { useAdminNotifications, useResolveAdminNotification } from "@/lib/hooks/
 import type { AdminNotificationType } from "@/types/admin.types";
 import { AdminEmpty, AdminError, AdminSkeleton, useToast } from "./AdminFeedback";
 import { Badge, PageTitle, Pagination, panelClass, PendingButton, Tabs } from "./AdminUI";
+import { PushCard } from "./PushCard";
 import { adminRoutes, cx, formatDateTime, formatNumber, formatRelative, friendlyError, NOTIFICATION_TYPE_LABEL } from "./admin-utils";
 
 const ICONS: Record<AdminNotificationType, typeof BellRing> = { NewOrder: BellRing, LowStock: TriangleAlert, Depleted: PackageX };
@@ -32,6 +33,7 @@ export function NotificationsPage() {
   return (
     <>
       <PageTitle eyebrow="المتابعة" title="الإشعارات" description="الطلبات الجديدة وتنبيهات المخزون. تبقى الإشعارات ظاهرة حتى تحددها كمحلولة." />
+      <PushCard />
       <section className={cx(panelClass, "overflow-hidden")}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/5 p-4">
           <Tabs tabs={[{ value: "unresolved", label: "غير محلولة" }, { value: "all", label: "الكل" }]} value={tab} onChange={(value) => { setTab(value); setPage(1); }} ariaLabel="تصفية الإشعارات" />

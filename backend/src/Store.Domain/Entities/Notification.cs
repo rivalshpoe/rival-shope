@@ -12,6 +12,8 @@ public class Notification : AuditableEntity
     public Guid? RelatedProductId { get; set; }
     public bool IsResolved { get; set; }
     public DateTime? ResolvedAt { get; set; }
+    /// <summary>When it was handed to Web Push; null = not dispatched yet.</summary>
+    public DateTime? PushedAt { get; set; }
 
     public void Resolve(DateTime utcNow)
     {

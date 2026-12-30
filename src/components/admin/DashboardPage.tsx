@@ -24,6 +24,7 @@ import { useAdminNotifications } from "@/lib/hooks/queries/admin/useAdminNotific
 import type { AdminSalesByDay } from "@/types/admin.types";
 import { AdminEmpty, AdminError, AdminSkeleton } from "./AdminFeedback";
 import { Badge, PageTitle, panelClass, StatCard } from "./AdminUI";
+import { PushCard } from "./PushCard";
 import { adminRoutes, cx, formatMoney, formatNumber, formatRelative, formatWeekday, NOTIFICATION_TYPE_LABEL } from "./admin-utils";
 
 // ---------------------------------------------------------------------------
@@ -185,6 +186,8 @@ export function DashboardPage() {
           </span>
         }
       />
+
+      <PushCard promptOnly />
 
       {analytics.isPending && <AdminSkeleton variant="cards" rows={8} />}
       {analytics.isError && <AdminError onRetry={() => analytics.refetch()} isRetrying={analytics.isFetching} />}

@@ -55,25 +55,25 @@ public sealed class RivalApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.ConfigureAppConfiguration((_, config) =>
+        // UseSetting, not ConfigureAppConfiguration: Program reads the connection string and JWT secret while registering
+        // services, before ConfigureAppConfiguration callbacks run, and would silently use the development database.
+        var settings = new Dictionary<string, string?>
         {
-            config.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:Postgres"] = PostgresConnectionString,
-                ["Redis:ConnectionString"] = string.Empty, // empty ⇒ memory rate limiter / idempotency / cache
-                ["Database:AutoMigrate"] = DbTestsEnabled ? "true" : "false",
-                ["Database:Seed"] = DbTestsEnabled ? "true" : "false",
-                ["Email:Provider"] = "Development",
-                ["Storage:Provider"] = "Local",
-                ["Storage:LocalPublicBaseUrl"] = "http://localhost",
-                ["Admin:Email"] = AdminEmail,
-                ["Jwt:Secret"] = "integration-test-secret-0123456789abcdef0123456789",
-                ["Security:DeviceHmacKey"] = "integration-test-hmac-key-0123456789abcdef0123456789",
-                ["Security:AesKey"] = Convert.ToBase64String(new byte[32]),
-                ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
-                ["Serilog:MinimumLevel:Default"] = "Warning"
-            });
-        });
+            ["ConnectionStrings:Postgres"] = PostgresConnectionString,
+            ["Redis:ConnectionString"] = string.Empty, // empty ⇒ memory rate limiter / idempotency / cache
+            ["Database:AutoMigrate"] = DbTestsEnabled ? "true" : "false",
+            ["Database:Seed"] = DbTestsEnabled ? "true" : "false",
+            ["Email:Provider"] = "Development",
+            ["Storage:Provider"] = "Local",
+            ["Storage:LocalPublicBaseUrl"] = "http://localhost",
+            ["Admin:Email"] = AdminEmail,
+            ["Jwt:Secret"] = "integration-test-secret-0123456789abcdef0123456789",
+            ["Security:DeviceHmacKey"] = "integration-test-hmac-key-0123456789abcdef0123456789",
+            ["Security:AesKey"] = Convert.ToBase64String(new byte[32]),
+            ["Cors:AllowedOrigins:0"] = "http://localhost:3000",
+            ["Serilog:MinimumLevel:Default"] = "Warning"
+        };
+        foreach (var (key, value) in settings) builder.UseSetting(key, value);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();

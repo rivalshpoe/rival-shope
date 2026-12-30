@@ -60,6 +60,8 @@ services:
       Resend__ApiKey: ${Resend__ApiKey:-}
       Resend__From: ${Resend__From:-Rival <onboarding@resend.dev>}
       Email__Provider: Resend
+      WebPush__PublicKey: ${WebPush__PublicKey:-}
+      WebPush__PrivateKey: ${WebPush__PrivateKey:-}
       Admin__Email: ${Admin__Email:-rivalshpoe@gmail.com}
       Cors__AllowedOrigins__0: ${Cors__AllowedOrigins__0:?Cors origin is required}
       Storage__Provider: ${Storage__Provider:-Local}

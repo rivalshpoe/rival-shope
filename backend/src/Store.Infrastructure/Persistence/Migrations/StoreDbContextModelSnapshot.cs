@@ -502,6 +502,9 @@ namespace Store.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<DateTime?>("PushedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("RelatedOrderId")
                         .HasColumnType("uuid");
 
@@ -537,6 +540,9 @@ namespace Store.Infrastructure.Persistence.Migrations
                         .HasFilter("\"IsResolved\" = false");
 
                     b.HasIndex("RelatedOrderId");
+
+                    b.HasIndex(new[] { "CreatedAt" }, "IX_Notifications_Unpushed_Partial")
+                        .HasFilter("\"PushedAt\" IS NULL");
 
                     b.ToTable("Notifications", (string)null);
                 });
@@ -1011,6 +1017,50 @@ namespace Store.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_ProductSizes_Stock_NonNegative", "\"Stock\" >= 0");
                         });
+                });
+
+            modelBuilder.Entity("Store.Domain.Entities.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<uint>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.ToTable("PushSubscriptions", (string)null);
                 });
 
             modelBuilder.Entity("Store.Domain.Entities.RefreshToken", b =>

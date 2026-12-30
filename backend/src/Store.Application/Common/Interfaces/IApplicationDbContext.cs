@@ -21,6 +21,7 @@ public interface IApplicationDbContext
     DbSet<AdminOtpCode> AdminOtpCodes { get; }
     DbSet<RefreshToken> RefreshTokens { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<PushSubscription> PushSubscriptions { get; }
     DbSet<AdminAuditLog> AdminAuditLogs { get; }
     DbSet<Policy> Policies { get; }
     DbSet<Review> Reviews { get; }

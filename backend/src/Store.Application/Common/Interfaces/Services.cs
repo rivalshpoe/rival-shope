@@ -118,3 +118,17 @@ public interface IAuditLogger
     /// <summary>Adds an audit entry to the current unit of work (persisted with the next SaveChanges).</summary>
     void Log(string action, string entityType, Guid? entityId = null, string? details = null, string? adminEmailOverride = null);
 }
+
+/// <summary><paramref name="Path"/> is relative to the admin dashboard (e.g. <c>orders/{id}</c>); the service worker resolves it.</summary>
+public sealed record PushPayload(string Title, string Body, string? Path, string Tag);
+
+public enum PushSendResult { Sent, Expired, Failed }
+
+/// <summary>Delivers Web Push messages to admin devices.</summary>
+public interface IPushSender
+{
+    /// <summary>VAPID public key, or null when push is not configured.</summary>
+    string? PublicKey { get; }
+    /// <summary>Never throws for delivery errors; <see cref="PushSendResult.Expired"/> means the subscription must be deleted.</summary>
+    Task<PushSendResult> SendAsync(Store.Domain.Entities.PushSubscription subscription, PushPayload payload, CancellationToken ct = default);
+}

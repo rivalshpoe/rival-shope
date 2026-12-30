@@ -27,6 +27,7 @@ public class StoreDbContext : DbContext, IApplicationDbContext
     public DbSet<AdminOtpCode> AdminOtpCodes => Set<AdminOtpCode>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<Policy> Policies => Set<Policy>();
     public DbSet<Review> Reviews => Set<Review>();
