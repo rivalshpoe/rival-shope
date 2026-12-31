@@ -31,6 +31,7 @@ import { useUnresolvedNotifications } from "@/lib/hooks/queries/admin/useAdminNo
 import { disablePush } from "@/lib/push";
 import { useAdminAuthStore } from "@/lib/store/adminAuthStore";
 import { Spinner, ToastProvider } from "./AdminFeedback";
+import { PushSync } from "./PushCard";
 import { ADMIN_LOGIN, adminRoutes, cx, formatNumber, formatRelative, NOTIFICATION_TYPE_LABEL } from "./admin-utils";
 
 const NAV_GROUPS: Array<{ label: string; links: Array<{ href: string; label: string; icon: typeof Bell; exact?: boolean }> }> = [
@@ -183,7 +184,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     if (loggingOut) return;
     setLoggingOut(true);
     // Alerts carry customer names, so a signed-out device must stop receiving them.
-    await disablePush().catch(() => undefined);
+    await disablePush(false).catch(() => undefined);
     try {
       await logoutAdmin();
     } catch {
@@ -265,6 +266,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <ToastProvider>
+      <PushSync />
       <div dir="rtl" className="min-h-screen bg-[#f6f2eb] text-[#17130f]">
         {mobileOpen && <button type="button" aria-label="إغلاق القائمة" onClick={() => setMobileOpen(false)} className="fixed inset-0 z-40 bg-black/45 backdrop-blur-sm lg:hidden" />}
         <aside className={cx("fixed inset-y-0 right-0 z-50 w-72 transform transition-all duration-300 lg:translate-x-0", mobileOpen ? "translate-x-0" : "translate-x-full", collapsed ? "lg:w-[5.25rem]" : "lg:w-72")}>

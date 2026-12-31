@@ -1,12 +1,16 @@
 using System.Buffers.Text;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using MediatR;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Store.Application.Common.Exceptions;
 using Store.Application.Common.Interfaces;
+using Store.Application.Features.Push;
 using Store.Domain.Entities;
 using Store.Domain.Enums;
 using Store.Infrastructure.Persistence;
@@ -38,9 +42,16 @@ public class PushTests(RivalApiFactory factory) : IClassFixture<RivalApiFactory>
         }));
         var admin = await factory.CreateAdminClientAsync();
         string live = $"https://fcm.googleapis.com/fcm/send/live-{Guid.NewGuid()}", gone = $"https://fcm.googleapis.com/fcm/send/gone-{Guid.NewGuid()}";
-        foreach (var endpoint in new[] { live, gone, live }) // re-subscribing is idempotent
-            (await admin.PostAsJsonAsync("/api/v1/admin/push/subscribe",
-                new { endpoint, p256dh = Base64Url.EncodeToString(new byte[65]), auth = Base64Url.EncodeToString(new byte[16]) })).EnsureSuccessStatusCode();
+        async Task<bool> SubscribeAsync(string endpoint)
+        {
+            var response = await admin.PostAsJsonAsync("/api/v1/admin/push/subscribe",
+                new { endpoint, p256dh = Base64Url.EncodeToString(new byte[65]), auth = Base64Url.EncodeToString(new byte[16]) });
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("data").GetProperty("isNew").GetBoolean();
+        }
+        Assert.True(await SubscribeAsync(live));
+        Assert.True(await SubscribeAsync(gone));
+        Assert.False(await SubscribeAsync(live)); // re-subscribing is idempotent
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await admin.PostAsJsonAsync("/api/v1/admin/push/subscribe",
             new { endpoint = "http://postgres:5432/", p256dh = "x", auth = "x" })).StatusCode);
 
@@ -57,9 +68,38 @@ public class PushTests(RivalApiFactory factory) : IClassFixture<RivalApiFactory>
         Assert.Equal($"orders/{orderId}", sent.Payload.Path);
         Assert.Equal([live], await factory.WithDbAsync(db => db.PushSubscriptions.Where(s => s.Endpoint == live || s.Endpoint == gone).Select(s => s.Endpoint).ToListAsync()));
 
-        (await admin.PostAsJsonAsync("/api/v1/admin/push/unsubscribe", new { endpoint = live })).EnsureSuccessStatusCode();
+        Assert.True(await SubscribeAsync(gone)); // tells the dashboard that this device was removed meanwhile
+        foreach (var endpoint in new[] { gone, live })
+            (await admin.PostAsJsonAsync("/api/v1/admin/push/unsubscribe", new { endpoint })).EnsureSuccessStatusCode();
         Assert.False(await factory.WithDbAsync(db => db.PushSubscriptions.AnyAsync(s => s.Endpoint == live)));
         await factory.WithDbAsync(db => db.Notifications.Where(n => n.Id == fresh.Id || n.Id == old.Id).ExecuteDeleteAsync());
+    }
+
+    [DbFact]
+    public async Task Test_alert_to_an_expired_device_removes_it_and_asks_to_subscribe_again()
+    {
+        var sender = new FakeSender();
+        await using var app = factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IPushSender>();
+            s.AddSingleton<IPushSender>(sender);
+        }));
+        string live = $"https://fcm.googleapis.com/fcm/send/live-{Guid.NewGuid()}", gone = $"https://fcm.googleapis.com/fcm/send/gone-{Guid.NewGuid()}";
+        await factory.WithDbAsync(async db =>
+        {
+            db.PushSubscriptions.AddRange(new PushSubscription { Endpoint = live, P256dh = "k", Auth = "a" }, new PushSubscription { Endpoint = gone, P256dh = "k", Auth = "a" });
+            await db.SaveChangesAsync();
+        });
+
+        await using var scope = app.Services.CreateAsyncScope();
+        var mediator = scope.ServiceProvider.GetRequiredService<ISender>();
+        await mediator.Send(new SendTestPushCommand(live));
+        await Assert.ThrowsAsync<NotFoundException>(() => mediator.Send(new SendTestPushCommand(gone)));
+        await Assert.ThrowsAsync<NotFoundException>(() => mediator.Send(new SendTestPushCommand(gone))); // no longer registered
+
+        Assert.Equal([live, gone], sender.Sent.Select(s => s.Endpoint));
+        Assert.Equal([live], await factory.WithDbAsync(db => db.PushSubscriptions.Where(s => s.Endpoint == live || s.Endpoint == gone).Select(s => s.Endpoint).ToListAsync()));
+        await factory.WithDbAsync(db => db.PushSubscriptions.Where(s => s.Endpoint == live).ExecuteDeleteAsync());
     }
 
     private sealed class FakeSender : IPushSender

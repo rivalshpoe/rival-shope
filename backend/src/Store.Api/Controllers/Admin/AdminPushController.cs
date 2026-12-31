@@ -16,11 +16,8 @@ public sealed class AdminPushController : ApiControllerBase
     public async Task<IActionResult> Config(CancellationToken ct) => Success(await Sender.Send(new GetPushConfigQuery(), ct));
 
     [HttpPost("subscribe")]
-    public async Task<IActionResult> Subscribe([FromBody] SubscribePushCommand command, CancellationToken ct)
-    {
-        await Sender.Send(command, ct);
-        return SuccessNoContent();
-    }
+    public async Task<IActionResult> Subscribe([FromBody] SubscribePushCommand command, CancellationToken ct) =>
+        Success(await Sender.Send(command, ct));
 
     [HttpPost("unsubscribe")]
     public async Task<IActionResult> Unsubscribe([FromBody] EndpointRequest request, CancellationToken ct)

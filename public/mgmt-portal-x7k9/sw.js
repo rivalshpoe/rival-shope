@@ -12,16 +12,22 @@ self.addEventListener("push", (event) => {
     // Show the generic alert below.
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Rival", {
-      body: data.body || "يوجد إشعار جديد في لوحة التحكم.",
-      tag: data.tag,
-      icon: "/mgmt-portal-x7k9/icon-192.png",
-      badge: "/mgmt-portal-x7k9/badge-96.png",
-      dir: "rtl",
-      lang: "ar",
-      vibrate: [200, 100, 200],
-      data: { url: data.path ? `${DASHBOARD}/${data.path}` : DASHBOARD },
-    }),
+    (async () => {
+      await self.registration.showNotification(data.title || "Rival", {
+        body: data.body || "يوجد إشعار جديد في لوحة التحكم.",
+        tag: data.tag,
+        renotify: Boolean(data.tag), // a second test alert replaces the first one, but still rings
+        icon: "/mgmt-portal-x7k9/icon-192.png",
+        badge: "/mgmt-portal-x7k9/badge-96.png",
+        dir: "rtl",
+        lang: "ar",
+        vibrate: [200, 100, 200],
+        data: { url: data.path ? `${DASHBOARD}/${data.path}` : DASHBOARD },
+      });
+      // Lets an open dashboard confirm that a test alert reached this device.
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const client of windows) client.postMessage({ type: "push-shown", tag: data.tag });
+    })(),
   );
 });
 

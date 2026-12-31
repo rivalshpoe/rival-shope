@@ -11,9 +11,11 @@ export async function getPushConfig(): Promise<AdminPushConfig> {
   return response.data.data;
 }
 
-export async function subscribePush(subscription: PushSubscription): Promise<void> {
+/** Resolves to whether the server did not know this subscription. */
+export async function subscribePush(subscription: PushSubscription): Promise<boolean> {
   const { endpoint, keys } = subscription.toJSON();
-  await apiClient.post("/admin/push/subscribe", { endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
+  const response = await apiClient.post<ApiSuccess<{ isNew: boolean } | null>>("/admin/push/subscribe", { endpoint, p256dh: keys?.p256dh, auth: keys?.auth });
+  return response.data.data?.isNew ?? false;
 }
 
 export async function unsubscribePush(endpoint: string): Promise<void> {

@@ -13,11 +13,13 @@ namespace Store.Application.Features.Push;
 public sealed record PushConfigDto(bool Enabled, string? PublicKey);
 
 public sealed record GetPushConfigQuery : IRequest<PushConfigDto>;
-public sealed record SubscribePushCommand(string Endpoint, string P256dh, string Auth) : IRequest<Unit>;
+public sealed record SubscribePushCommand(string Endpoint, string P256dh, string Auth) : IRequest<PushSubscribedDto>;
+/// <summary><see cref="IsNew"/> for a device that was subscribed before means its push service rejected it since, so it was removed.</summary>
+public sealed record PushSubscribedDto(bool IsNew);
 public sealed record UnsubscribePushCommand(string Endpoint) : IRequest<Unit>;
 /// <summary>Sends a sample notification to one registered device.</summary>
 public sealed record SendTestPushCommand(string Endpoint) : IRequest<Unit>;
-/// <summary>Why a device could not turn notifications on. The error happens inside the browser, so the server log is the only trace of it.</summary>
+/// <summary>Why a device could not turn notifications on, or lost them. The error happens inside the browser, so the server log is the only trace of it.</summary>
 public sealed record ReportPushProblemCommand(string Step, string Error, string? Browser) : IRequest<Unit>;
 
 public sealed class SubscribePushCommandValidator : AbstractValidator<SubscribePushCommand>
@@ -64,12 +66,13 @@ public sealed class GetPushConfigQueryHandler(IPushSender push) : IRequestHandle
         Task.FromResult(new PushConfigDto(push.PublicKey is not null, push.PublicKey));
 }
 
-public sealed class SubscribePushCommandHandler(IApplicationDbContext db, IAuditLogger audit) : IRequestHandler<SubscribePushCommand, Unit>
+public sealed class SubscribePushCommandHandler(IApplicationDbContext db, IAuditLogger audit) : IRequestHandler<SubscribePushCommand, PushSubscribedDto>
 {
-    public async Task<Unit> Handle(SubscribePushCommand request, CancellationToken ct)
+    public async Task<PushSubscribedDto> Handle(SubscribePushCommand request, CancellationToken ct)
     {
         // Idempotent: the dashboard re-sends its subscription on every visit.
         var existing = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct);
+        var isNew = existing is null;
         if (existing is null)
         {
             existing = new PushSubscription { Endpoint = request.Endpoint };
@@ -79,7 +82,7 @@ public sealed class SubscribePushCommandHandler(IApplicationDbContext db, IAudit
         existing.P256dh = request.P256dh;
         existing.Auth = request.Auth;
         await db.SaveChangesAsync(ct);
-        return Unit.Value;
+        return new PushSubscribedDto(isNew);
     }
 }
 
@@ -100,11 +103,18 @@ public sealed class SendTestPushCommandHandler(IApplicationDbContext db, IPushSe
 {
     public async Task<Unit> Handle(SendTestPushCommand request, CancellationToken ct)
     {
-        var subscription = await db.PushSubscriptions.AsNoTracking().FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct)
-                           ?? throw new NotFoundException("الجهاز", request.Endpoint);
+        var subscription = await db.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == request.Endpoint, ct)
+                           ?? throw new NotFoundException("هذا الجهاز غير مسجّل للإشعارات.");
         var result = await push.SendAsync(subscription, new PushPayload("إشعار تجريبي", "الإشعارات تعمل على هذا الجهاز.", null, "test"), ct);
+        if (result == PushSendResult.Expired)
+        {
+            // Not found tells the dashboard to subscribe this device again.
+            db.PushSubscriptions.Remove(subscription);
+            await db.SaveChangesAsync(ct);
+            throw new NotFoundException("هذا الجهاز غير مسجّل للإشعارات.");
+        }
         if (result != PushSendResult.Sent)
-            throw new Common.Exceptions.ValidationException("endpoint", "تعذّر إرسال الإشعار التجريبي. يُرجى إيقاف الإشعارات ثم تفعيلها من جديد.");
+            throw new Common.Exceptions.ValidationException("endpoint", "تعذّر إرسال الإشعار التجريبي. يُرجى المحاولة مجددًا.");
         return Unit.Value;
     }
 }
@@ -113,7 +123,7 @@ public sealed class ReportPushProblemCommandHandler(ILogger<ReportPushProblemCom
 {
     public Task<Unit> Handle(ReportPushProblemCommand request, CancellationToken ct)
     {
-        logger.LogWarning("Push activation failed at {Step}: {Error} in {Browser}", OneLine(request.Step), OneLine(request.Error), OneLine(request.Browser));
+        logger.LogWarning("Push problem at {Step}: {Error} in {Browser}", OneLine(request.Step), OneLine(request.Error), OneLine(request.Browser));
         return Task.FromResult(Unit.Value);
     }
 

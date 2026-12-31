@@ -50,13 +50,24 @@ public sealed class PushDispatcher(IServiceScopeFactory scopes, ILogger<PushDisp
         await db.Notifications.Where(n => ids.Contains(n.Id)).ExecuteUpdateAsync(s => s.SetProperty(n => n.PushedAt, now), ct);
 
         var subscriptions = await db.PushSubscriptions.AsNoTracking().ToListAsync(ct);
-        var expired = (await Task.WhenAll(subscriptions.Select(async subscription =>
+        var results = await Task.WhenAll(subscriptions.Select(async subscription =>
         {
+            var last = PushSendResult.Failed;
             foreach (var n in pending)
-                if (await push.SendAsync(subscription, ToPayload(n), ct) == PushSendResult.Expired) return subscription.Id;
-            return (Guid?)null;
-        }))).OfType<Guid>().ToList();
+            {
+                last = await push.SendAsync(subscription, ToPayload(n), ct);
+                if (last == PushSendResult.Expired) break;
+            }
+            return (subscription.Id, Result: last);
+        }));
+        var expired = results.Where(r => r.Result == PushSendResult.Expired).Select(r => r.Id).ToList();
         if (expired.Count > 0) await db.PushSubscriptions.Where(s => expired.Contains(s.Id)).ExecuteDeleteAsync(ct);
+
+        // "Accepted" is by the push service: the phone may still discard the alert.
+        var accepted = results.Count(r => r.Result == PushSendResult.Sent);
+        logger.Log(accepted > 0 ? LogLevel.Information : LogLevel.Warning,
+            "Pushed {Notifications} notification(s): {Accepted} device(s) accepted, {Expired} expired, {Failed} failed",
+            pending.Count, accepted, expired.Count, results.Length - accepted - expired.Count);
     }
 
     private static PushPayload ToPayload(Notification n) => new(
